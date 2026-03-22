@@ -1,0 +1,27 @@
+================================================================================
+Đẩy backend lên GitHub / GitLab — clone trên webserver
+================================================================================
+
+1) Trên GitHub (hoặc GitLab): tạo repository MỚI, KHÔNG tick "Add README" (để trống).
+
+2) Trên máy Windows (trong thư mục backend đã có commit):
+
+     git remote add origin https://github.com/<user>/<ten-repo>.git
+     git push -u origin main
+
+   (Đăng nhập: Personal Access Token trên GitHub, hoặc SSH: git@github.com:...)
+
+3) Trên Ubuntu webserver:
+
+     cd /opt
+     git clone https://github.com/<user>/<ten-repo>.git tainang-lab
+     cd tainang-lab
+     npm ci
+     node scripts/ensure-db.js
+     pm2 start ecosystem.config.cjs
+
+   (Đường dẫn tùy ý; nếu repo chỉ chứa backend thì thư mục sau clone chính là code.)
+
+4) Không commit: node_modules/, data/*.db, .env (đã có trong .gitignore).
+
+================================================================================
