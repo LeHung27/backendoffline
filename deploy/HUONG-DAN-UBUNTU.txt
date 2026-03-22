@@ -1,0 +1,166 @@
+================================================================================
+Triển khai backend lab (Node + Express) lên Ubuntu Server — kiểm thử xâm nhập
+================================================================================
+
+A. Chuẩn bị trên Ubuntu (máy chủ lab, cô lập — không đưa ra Internet công cộng)
+
+  1) Cài Node.js 20 LTS (khuyến nghị):
+
+     curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+     sudo apt-get install -y nodejs build-essential
+
+  2) Cài PM2 (giữ process chạy nền, tự khởi động lại):
+
+     sudo npm install -g pm2
+
+  3) (Tuỳ chọn) Cài Nginx làm reverse proxy cổng 80 → 3000:
+
+     sudo apt-get install -y nginx
+
+
+B. Đưa code lên máy Ubuntu
+
+  Cách 1 — SCP từ máy Windows (PowerShell), ví dụ máy chủ 172.16.10.100:
+
+     scp -r C:\Users\...\kiemthuxamnhap\backend ubuntu@172.16.10.100:/opt/tainang-lab
+
+  Cách 2 — Git: đẩy lên repo riêng, trên server:
+
+     sudo mkdir -p /opt/tainang-lab && sudo chown $USER:$USER /opt/tainang-lab
+     cd /opt/tainang-lab && git clone <URL> backend
+
+
+C. Cài đặt và chạy lần đầu
+
+     cd /opt/tainang-lab/backend
+     npm ci
+     node scripts/ensure-db.js
+     pm2 start ecosystem.config.cjs
+     pm2 save
+     pm2 startup
+     (chạy lệnh sudo mà PM2 in ra để bật khởi động cùng hệ thống)
+
+  Kiểm tra:
+
+     curl -s http://127.0.0.1:3000/ | head -c 200
+     pm2 status
+
+
+D. Nginx (tuỳ chọn)
+
+     sudo cp deploy/nginx-tainang-lab.conf /etc/nginx/sites-available/tainang-lab
+     sudo ln -sf /etc/nginx/sites-available/tainang-lab /etc/nginx/sites-enabled/
+     sudo rm -f /etc/nginx/sites-enabled/default
+     sudo nginx -t && sudo systemctl reload nginx
+
+  Truy cập từ máy khác trong LAN: http://<IP_Ubuntu>/
+
+
+D1. Truy cập từ máy user BÊN NGOÀI máy chủ (máy Kali, PC nạn nhân, v.v.)
+
+  Điều kiện: Node đã lắng nghe 0.0.0.0 (mặc định trong code) và firewall cho phép.
+
+  • Cùng mạng LAN (VD: DMZ 172.16.x.x, LAN 10.x.x.x):
+    1) Trên webserver: xem IP — ip -br a  hoặc  hostname -I
+    2) Từ máy user: mở trình duyệt  http://<IP_webserver>:3000
+       Nếu dùng Nginx (bước D):  http://<IP_webserver>  (cổng 80)
+    3) Nếu không vào được: kiểm tra ufw (bước E) và tường lửa Windows trên máy user.
+
+  • Nếu KHÔNG dùng Nginx, mở thẳng cổng Node:
+       sudo ufw allow 3000/tcp
+
+  • Máy chủ trên Internet (VPS, cloud):
+    - Mở Security Group / Firewall của nhà cung cấp (AWS, Azure, GCP…): cho phép TCP 80 (và 443 nếu HTTPS), hoặc 3000 nếu truy cập trực tiếp.
+    - Mạng gia đình: cần NAT / port forwarding trên router (80 → IP_webserver:80 hoặc 3000→3000).
+
+  • Lưu ý bảo mật: đây là lab có lỗ hổng cố ý — chỉ triển khai trong môi trường cô lập / VM lab.
+
+
+E. Firewall (ufw)
+
+  • Không dùng Nginx (chỉ Node trực tiếp cổng 3000 — trường hợp của bạn):
+
+     sudo ufw allow OpenSSH
+     sudo ufw allow 3000/tcp
+     sudo ufw enable
+
+  • Có dùng Nginx (cổng 80):
+
+     sudo ufw allow OpenSSH
+     sudo ufw allow 'Nginx Full'
+     # hoặc: sudo ufw allow 80/tcp
+     sudo ufw enable
+
+
+F. HTTPS cổng 443 (giống trang thật — TLS ở Nginx, Node vẫn HTTP:3000)
+
+  Không bắt buộc sửa code Express: Nginx lắng nghe 443, giải mã TLS, proxy về 127.0.0.1:3000.
+
+  1) Cài Nginx (nếu chưa):  sudo apt-get install -y nginx
+
+  2) Chứng chỉ — chọn một:
+
+     • Lab (tự ký, trình duyệt cảnh báo — chấp nhận ngoại lệ):
+
+         chmod +x deploy/generate-self-signed-cert.sh
+         sudo bash deploy/generate-self-signed-cert.sh
+
+     • Có tên miền + Let's Encrypt (máy chủ public, DNS trỏ đúng):
+
+         sudo apt-get install -y certbot python3-certbot-nginx
+         sudo certbot certonly --nginx -d tenmien.cua.ban
+         (sửa ssl_certificate trong file cấu hình trỏ tới /etc/letsencrypt/live/...)
+
+  3) Bật site HTTPS:
+
+         sudo cp deploy/nginx-tainang-lab-https.conf /etc/nginx/sites-available/tainang-lab
+         sudo ln -sf /etc/nginx/sites-available/tainang-lab /etc/nginx/sites-enabled/
+         sudo nginx -t && sudo systemctl reload nginx
+
+  4) PM2 — thêm biến TRUST_PROXY=1 (để Express tin header X-Forwarded-Proto từ Nginx):
+
+         # Sửa ecosystem.config.cjs: trong env thêm  TRUST_PROXY: "1"
+         # Hoặc:  TRUST_PROXY=1 pm2 restart tainang-lab --update-env
+
+  5) Firewall:
+
+         sudo ufw allow 443/tcp
+         sudo ufw allow 80/tcp
+         (80 cần cho redirect HTTP→HTTPS hoặc certbot challenge)
+
+  Máy user truy cập:  https://<IP_hoặc_tên_miền>/
+
+  Ghi chú: Nếu KHÔNG muốn Nginx, có thể chạy HTTPS trực tiếp trong Node (https + chứng chỉ) —
+  phức tạp hơn; cách chuẩn vẫn là Nginx/Caddy phía trước.
+
+
+G. Ghi chú pentest / lab
+
+  - better-sqlite3 cần build native: trên Ubuntu cần package build-essential (đã cài ở bước A).
+  - Đổi cổng: export PORT=8080 trước khi pm2 start, hoặc sửa env trong ecosystem.config.cjs.
+  - Dừng dịch vụ: pm2 stop tainang-lab && pm2 delete tainang-lab
+
+
+H. Sau khi tắt / khởi động lại máy chủ Ubuntu
+
+  Không dùng Nginx — chỉ cần PM2:
+
+    Nếu đã làm pm2 save + pm2 startup (bước C): sau khi bật máy, ứng dụng thường tự chạy.
+    Kiểm tra:  pm2 status   (tainang-lab phải online)
+
+    Nếu web không lên, chạy tay:
+
+       cd /opt/tainang-lab/backend
+       pm2 start ecosystem.config.cjs
+
+    Máy user truy cập:  http://<IP_máy_chủ>:3000
+
+  Có dùng Nginx:
+
+    Kiểm tra:  pm2 status  và  sudo systemctl status nginx
+    Nếu thiếu:  pm2 start ecosystem.config.cjs  và  sudo systemctl start nginx
+    Máy user:  http://<IP_máy_chủ>/  (cổng 80)
+
+  (Đổi /opt/tainang-lab/backend nếu bạn đặt code ở chỗ khác.)
+
+================================================================================

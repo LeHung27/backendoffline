@@ -1,0 +1,24 @@
+{
+  "name": "tainang-ptit-lab-backend",
+  "version": "1.0.0",
+  "description": "Backend mô phỏng tainang.ptit.edu.vn cho lab kiểm thử xâm nhập (có chủ đích yếu)",
+  "main": "server.js",
+  "scripts": {
+    "prestart": "node scripts/ensure-db.js",
+    "start": "node server.js",
+    "init-db": "node scripts/init-db.js",
+    "pm2:start": "pm2 start ecosystem.config.cjs",
+    "pm2:restart": "pm2 restart tainang-lab",
+    "pm2:logs": "pm2 logs tainang-lab"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.6.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
+  }
+}
