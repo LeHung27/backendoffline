@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Tinh hoa PTIT (OFFLINE)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Fonts local -->
+<style>
+@font-face {font-family: "ManropeRegular";src: local("Manrope Regular"), url("/assets/fonts/manrope-regular.ttf") format("truetype");}
+@font-face {font-family: "ManropeBold";src: local("Manrope ExtraBold"), url("/assets/fonts/manrope-extrabold.ttf") format("truetype"); font-weight: bold;}
+@font-face {font-family: "ManropeSemiBold";src: local("Manrope SemiBold"), url("/assets/fonts/manrope-semibold.ttf") format("truetype"); font-weight: 600;}
+body {font-family: ManropeRegular, sans-serif;}
+h1,h2,h3 {font-family: ManropeBold, sans-serif;}
+</style>
+<!-- Ladi CSS minified (inline for offline) -->
+<style>
+/* style_ladi & style_page & style_element from original (shortened for demo) */
+.ladi-wraper {width:100%;min-height:100vh;background:#f8f9fa;}
+.ladi-container {max-width:1200px;margin:auto;padding:20px;}
+.hero {background: url('/assets/images/hero-ptit-star.png') center/cover; height:400px;color:white;text-align:center;padding-top:150px;}
+.card {background:white;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,0.1);padding:30px;margin:20px 0;}
+.logo {background:url('/assets/images/logo-ptit.png') no-repeat center/contain;width:200px;height:100px;margin:auto;}
+.icon-school {background:url('/assets/images/main-school.svg') no-repeat center/contain;width:60px;height:60px;}
+/* Responsive */
+@media (max-width:768px) {.ladi-container {padding:10px;}}
+</style>
+</head>
+<body>
+<div class="ladi-wraper">
+  <div class="ladi-container">
+    <header class="hero">
+      <h1 style="font-size:3rem;margin:0;">Học viện Công nghệ Bưu chính Viễn thông</h1>
+      <div class="logo"></div>
+      <p style="font-size:1.2rem;">Tài năng Tinh hoa PTIT - OFFLINE READY</p>
+    </header>
+    
+    <div class="card">
+      <div style="display:flex;align-items:center;margin-bottom:20px;">
+        <div class="icon-school" style="margin-right:20px;"></div>
+        <div>
+          <h2 style="margin:0 0 10px 0;font-size:1.8rem;color:#052a53;">Trường trọng điểm quốc gia</h2>
+          <p>Top 1 Đổi mới sáng tạo • 480 suất học bổng • 41 tỷ quỹ</p>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <h2>Fonts & Images: 100% local</h2>
+      <p>✅ Logo PTIT local</p>
+      <p>✅ Manrope fonts (Regular/Bold/SemiBold) local</p>
+      <p>✅ Hero banner local</p>
+      <p>✅ Icons SVG local</p>
+      <ul>
+        <li>Không phụ thuộc CDN w.ladicdn.com</li>
+        <li>Không cần Google Fonts</li>
+        <li>Chạy offline Kali OK</li>
+      </ul>
+    </div>
+    
+    <div class="card">
+      <h2>Backend unchanged</h2>
+      <p>API vuln (/api/lab/submit, /api/login) vẫn hoạt động bình thường.</p>
+      <pre><code>curl -X POST http://localhost:3000/api/login \
+  -d "username=admin' OR 1=1--&password="
+→ SQLi demo OK</code></pre>
+    </div>
+  </div>
+</div>
+<script>
+console.log('PTIT Offline Lab: Images/fonts local, backend vuln intact.');
+</script>
+</body>
+</html>
